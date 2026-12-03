@@ -2,6 +2,7 @@
   "webcredentials": {
     "apps": [
       "P5QF5H77W5.co.getlatch.latchapp",
+      "P5QF5H77W5.co.getlatch.latchapp.staging",
       "P5QF5H77W5.qa.getlatch.app"
     ]
   }
