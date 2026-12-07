@@ -29,6 +29,8 @@ interface HeroProps {
   /** The mock is running (e.g. "Try a simulated walkthrough"): say so plainly in the hero. */
   simulated: boolean;
   showExplorerLinks: boolean;
+  /** Opened "What's post-quantum about it?" (analytics). */
+  onPqExplainerOpen?: () => void;
   /** The account's signer, or (while creating) the kind being created. */
   scheme: DemoSignerScheme;
   onCreate: () => void;
@@ -216,7 +218,7 @@ export function Hero(props: HeroProps) {
                 A browser with passkey support, a screen lock, and access to this site on uselatch.app. Keep the passkey
                 to sign in again. Testnet accounts and funds may be reset by Stellar.
               </Disclosure>
-              <Disclosure summary="What’s post-quantum about it?">
+              <Disclosure onOpen={props.onPqExplainerOpen} summary="What’s post-quantum about it?">
                 A large enough quantum computer could forge today’s passkey and wallet signatures. The post-quantum
                 account’s only signer is an ML-DSA-65 key (NIST FIPS 204), checked on chain by Stellar’s ML-DSA support
                 (Protocol 30), so every action your account approves needs a signature such a computer can’t forge.

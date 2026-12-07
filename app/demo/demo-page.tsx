@@ -20,6 +20,7 @@ import {
   type DemoStep,
   type SendStep,
 } from "@/lib/demo";
+import { trackDemo, type DemoEvent } from "@/lib/demo/analytics";
 import { MockDemoAdapter } from "@/lib/demo/mock-adapter";
 import { useDemoProgress } from "@/lib/demo/use-demo-progress";
 import { useSiteTheme } from "../use-site-theme";
@@ -58,6 +59,7 @@ export function DemoPage() {
   const [passkeyAdapter] = useState<DemoAdapter>(createDemoAdapter);
   const [pqAdapter] = useState<DemoAdapter>(createPqDemoAdapter);
   const live = passkeyAdapter.mode === "live";
+  const track = (event: DemoEvent) => trackDemo(event, live ? "live" : "simulated");
 
   const { theme, toggleTheme } = useSiteTheme({ light: "#fffaec", dark: "#111111" });
   const { hydrated, progress, save: saveProgress, clear } = useDemoProgress();
@@ -255,12 +257,14 @@ export function DemoPage() {
       setChain({ balanceStroops: BigInt(0), rule: null, usedStroops: BigInt(0) });
       setCreatePhase("idle");
       save(1, created.address, kind);
+      track({ name: "Demo Account Created", scheme: kind });
       pendingFocus.current = "fund-title";
       announce("Your account is ready. Next: add test funds.");
     } catch (caught) {
       const error = isDemoError(caught) ? caught : new DemoError("network_unavailable", "Something went wrong. Nothing was created.");
       setCreateError(error);
       setCreatePhase("error");
+      track({ name: "Demo Account Failed", scheme: kind, code: error.code });
       announce(`${error.message} You can try again safely.`);
     }
   }
@@ -383,6 +387,7 @@ export function DemoPage() {
       explorerUrl: live && result.txHash ? `${DEMO_EXPLORER_TX_URL}/${result.txHash}` : undefined,
     });
     if (step < 3) save(3, account.address);
+    track({ name: "Demo Limit Set", scheme });
   }
 
   async function handleSend(to: string, amountStroops: bigint, onStep: (step: SendStep) => void): Promise<"success" | "pending"> {
@@ -407,10 +412,12 @@ export function DemoPage() {
     setBlocked(null);
     // Only a confirmed payment completes Try it.
     if (result.status === "success" && step < 4) save(4, account.address);
+    track({ name: "Demo Send", scheme, status: result.status === "success" ? "success" : "pending" });
     return result.status;
   }
 
   function handleBlocked(amountStroops: bigint) {
+    track({ name: "Demo Send Blocked", scheme });
     setBlocked(amountStroops);
     setBlockedMax((current) => (current === null || amountStroops > current ? amountStroops : current));
   }
@@ -458,6 +465,7 @@ export function DemoPage() {
           onCheck={handleCheck}
           onCreate={() => handleCreate("passkey")}
           onCreatePq={() => handleCreate("mldsa")}
+          onPqExplainerOpen={() => track({ name: "Demo PQ Explainer Opened" })}
           scheme={scheme}
           onSignIn={handleSignIn}
           onStartOver={handleStartOver}
