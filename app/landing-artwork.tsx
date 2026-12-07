@@ -9,11 +9,14 @@ export function Artwork({
   className,
   priority = false,
   alt = "",
+  unoptimized = false,
 }: {
   name: ArtworkName;
   className?: string;
   priority?: boolean;
   alt?: string;
+  /** Serve the original file, e.g. when exact-colour overlays sit on top of it. */
+  unoptimized?: boolean;
 }) {
   const { width, height } = landingAssets[name];
 
@@ -27,41 +30,9 @@ export function Artwork({
       fetchPriority={priority ? "high" : undefined}
       loading={priority ? "eager" : "lazy"}
       src={`/landing-assets/${name}`}
+      unoptimized={unoptimized}
       width={width}
     />
-  );
-}
-
-// Illustrative Stellar contract address; no live account is connected to this card.
-const SMART_ACCOUNT_ADDRESS = "CCOPIKM2AEHPST5LLJVQVZHHMVRDWDHLJCMLNOQGXZGEVHX5S64JUTTU";
-const SHORT_SMART_ACCOUNT_ADDRESS = `${SMART_ACCOUNT_ADDRESS.slice(0, 6)}...${SMART_ACCOUNT_ADDRESS.slice(-4)}`;
-
-function CopyGlyph() {
-  return (
-    <svg aria-hidden="true" fill="none" viewBox="0 0 16 18">
-      <rect height="12" rx="2" stroke="currentColor" strokeWidth="1.4" width="9" x="6" y="1" />
-      <path d="M3 5H2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-1" stroke="currentColor" strokeLinecap="round" strokeWidth="1.4" />
-    </svg>
-  );
-}
-
-export function SmartAccountArtwork() {
-  return (
-    <div
-      aria-label="A Latch Smart Account with a Stellar contract address and multiple signers"
-      className={styles.smartCardArt}
-      role="img"
-    >
-      <Artwork name="wallet-card.png" />
-      <span aria-hidden="true" className={styles.smartCardAddressBadge}>
-        <span>{SHORT_SMART_ACCOUNT_ADDRESS}</span>
-        <CopyGlyph />
-      </span>
-      <span aria-hidden="true" className={styles.smartCardAddressRow}>
-        <span>{SHORT_SMART_ACCOUNT_ADDRESS}</span>
-        <span className={styles.smartCardCopyLabel}>Copy <CopyGlyph /></span>
-      </span>
-    </div>
   );
 }
 
@@ -142,7 +113,6 @@ export function KeyMascot({ mirrored = false }: { mirrored?: boolean }) {
           <Artwork className={styles.coinRotation} name="key-coin.svg" />
         </span>
       </span>
-      <Part name="key-sparkles.svg" position={styles.keySparkles} motion={styles.sparkleDrop} nodeId={mirrored ? "1365:23189" : "1365:23051"} />
     </div>
   );
 }
