@@ -106,6 +106,25 @@ export function webAuthnAuthPayload(verifierAddress: string, keyData: Uint8Array
   ]);
 }
 
+/** ML-DSA-65 sizes (FIPS 204). */
+export const MLDSA65_PUBLIC_KEY_BYTES = 1952;
+export const MLDSA65_SIGNATURE_BYTES = 3309;
+
+/**
+ * sig_data for the ML-DSA verifier (latch-contracts demo/mldsa-verifier):
+ * XDR of MlDsaSigData { public_key: BytesN<1952>, signature: BytesN<3309> },
+ * a symbol-keyed map in sorted key order.
+ */
+export function encodeMlDsaSigData(publicKey: Uint8Array, signature: Uint8Array): Uint8Array {
+  if (publicKey.length !== MLDSA65_PUBLIC_KEY_BYTES || signature.length !== MLDSA65_SIGNATURE_BYTES) {
+    throw new Error("Not an ML-DSA-65 public key and signature");
+  }
+  return xdr.ScVal.scvMap([
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("public_key"), val: xdr.ScVal.scvBytes(Buffer.from(publicKey)) }),
+    new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("signature"), val: xdr.ScVal.scvBytes(Buffer.from(signature)) }),
+  ]).toXDR();
+}
+
 /** Auth entries with the smart account's entry signed by the passkey payload. */
 export function signedAuthEntries(entriesXdr: string[], smartAccountIndex: number, payload: xdr.ScVal): xdr.SorobanAuthorizationEntry[] {
   return entriesXdr.map((entryXdr, index) => {
