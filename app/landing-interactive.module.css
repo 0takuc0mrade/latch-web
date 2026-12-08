@@ -64,6 +64,95 @@
   .bannerClose:hover { background: #ffffff59; }
 }
 
+/* The live send flow, drawn on the phone's screen (1cqw = 1% of the screen's width). */
+.flow { position: absolute; z-index: 1; overflow: hidden; container-type: inline-size; background: #fafafa; color: #090909; font-family: var(--font-stack-sans), Arial, sans-serif; opacity: 0; pointer-events: none; transform: translateX(6%); transition: opacity 260ms ease, transform 420ms cubic-bezier(.22, 1, .36, 1); }
+.flow[data-open] { opacity: 1; pointer-events: auto; transform: none; }
+.flowScreen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 2cqw 5cqw 7cqw; background: #fafafa; transition: transform 460ms cubic-bezier(.22, 1, .36, 1), opacity 300ms ease; }
+.flowCurrent { transform: none; opacity: 1; }
+.flowPast { transform: translateX(-35%); opacity: 0; pointer-events: none; }
+.flowNext { transform: translateX(100%); opacity: 1; pointer-events: none; }
+/* The card styles its own <p> as small uppercase captions; the phone's text opts out. */
+.phone .flow p { text-transform: none; letter-spacing: normal; opacity: 1; line-height: 1.3; }
+.flow button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.flowHeader { position: relative; display: flex; align-items: center; justify-content: center; height: 12cqw; margin-bottom: 3cqw; font-size: 4.8cqw; font-weight: 600; }
+.flowBack { position: absolute; left: 0; display: grid; place-items: center; width: 10cqw; height: 10cqw; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #111; box-shadow: 0 .6cqw 2cqw #0000000f; }
+.flowBack svg { width: 5cqw; height: 5cqw; }
+
+.flowCard, .flowToken { display: flex; align-items: center; gap: 3cqw; padding: 3.4cqw 4cqw; border-radius: 4.5cqw; background: #fff; box-shadow: 0 .6cqw 2.4cqw #0000000a; }
+.flowAvatar { display: grid; place-items: center; width: 10.5cqw; height: 10.5cqw; border-radius: 50%; background: #c1e930; color: #1e340a; font-size: 3.8cqw; font-weight: 700; }
+.flowWho { display: grid; gap: .6cqw; }
+.flowWho strong { font-size: 4cqw; font-weight: 600; }
+.flowWho small, .flowToken small { color: #8a8a8a; font-size: 3cqw; }
+.flowVerified { display: grid; place-items: center; width: 6cqw; height: 6cqw; margin-left: auto; border-radius: 50%; background: #edffac; color: #4c8a00; }
+.flowVerified svg { width: 4.2cqw; }
+.flowToken { margin-top: 2.6cqw; padding-block: 2.6cqw; }
+.flowTokenIcon { display: grid; place-items: center; width: 7.5cqw; height: 7.5cqw; border-radius: 50%; background: #2775ca; color: #fff; font-size: 4cqw; font-weight: 700; }
+.flowToken strong { font-size: 3.8cqw; font-weight: 600; }
+.flowToken small { margin-left: auto; }
+
+.flowAmount { display: flex; align-items: center; justify-content: center; gap: .6cqw; margin-top: 7cqw; height: 16cqw; }
+.flowDigits { font-size: 14.5cqw; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+.flowEmpty { color: #c9c9c9; }
+.flowCaret { width: .7cqw; height: 12cqw; border-radius: 99px; background: #76b101; animation: caretBlink 1s steps(1) infinite; }
+.flow p.flowCaption { margin-top: 1.5cqw; color: #8a8a8a; font-size: 3.2cqw; text-align: center; }
+.flowChips { display: flex; justify-content: center; gap: 2.2cqw; margin-top: 5cqw; }
+.flowChip { padding: 2cqw 3.8cqw; border: 1px solid #e6e6e6; border-radius: 99px; background: #fff; color: #111; font-size: 3.4cqw; transition: background-color 200ms ease, border-color 200ms ease, transform 200ms ease; }
+.flowChipOn { border-color: #090909; background: #090909; color: #fff; }
+.flowChip:active { transform: scale(.94); }
+
+.flowPrimary { position: relative; display: flex; align-items: center; justify-content: center; gap: 2.4cqw; width: 100%; height: 13cqw; margin-top: auto; border: 0; border-radius: 99px; background: #090909; color: #fff; font-size: 4.2cqw; font-weight: 500; transition: transform 200ms cubic-bezier(.34, 1.56, .64, 1), opacity 200ms ease; }
+.flowPrimary svg { width: 5.6cqw; height: 5.6cqw; }
+.flowPrimary:disabled { opacity: .35; cursor: default; }
+.flowPrimary:not(:disabled):active, .flowPressed { transform: scale(.95); }
+.flowPressed::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 #c1e930b3; animation: flowTap 520ms ease-out; }
+
+.flow p.flowReviewLabel { margin-top: 2cqw; color: #8a8a8a; font-size: 3.4cqw; text-align: center; }
+.flow p.flowReviewAmount { margin-top: 1.4cqw; font-size: 11cqw; font-weight: 700; letter-spacing: -.03em; text-align: center; }
+.flowReviewAmount small { font-size: 5cqw; font-weight: 600; }
+.flowRows { display: grid; margin-top: 6cqw; border-radius: 4.5cqw; background: #fff; box-shadow: 0 .6cqw 2.4cqw #0000000a; }
+.flowRows > div { display: flex; justify-content: space-between; align-items: center; padding: 3.6cqw 4cqw; font-size: 3.5cqw; }
+.flowRows > div + div { border-top: 1px solid #f0f0f0; }
+.flowRows dt { color: #8a8a8a; }
+.flowRows dd { display: flex; align-items: center; gap: 1.4cqw; font-weight: 500; }
+.flowRows dd small { color: #8a8a8a; font-weight: 400; }
+.flowGreen { color: #3f7a00; }
+.flowGreen svg { width: 4cqw; }
+
+.flowSheet { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 1.6cqw; padding: 7cqw 6cqw 12cqw; border-radius: 7cqw 7cqw 0 0; background: #fff; box-shadow: 0 -3cqw 8cqw #00000024; transform: translateY(105%); transition: transform 420ms cubic-bezier(.22, 1, .36, 1); }
+.flowSheet[data-open] { transform: none; }
+.flowSheet strong { margin-top: 2cqw; font-size: 4.4cqw; font-weight: 600; }
+.flowSheet small { color: #8a8a8a; font-size: 3.2cqw; }
+.flowScan { position: relative; display: grid; place-items: center; width: 20cqw; height: 20cqw; color: #4c8a00; }
+.flowScan > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #76b101; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); }
+.flowScan > svg:last-child { width: 10cqw; height: 10cqw; }
+.flowSheet[data-open] .flowScan > svg:first-child { animation: drawPath 1.3s ease-in-out forwards; }
+
+.flowSent { align-items: center; justify-content: center; text-align: center; }
+.flowBurst { position: relative; display: grid; place-items: center; width: 24cqw; height: 24cqw; margin-top: auto; border-radius: 50%; background: #76b101; color: #fff; }
+.flowBurst svg { width: 13cqw; height: 13cqw; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.flowBurst i { position: absolute; top: 50%; left: 50%; width: 2.4cqw; height: 2.4cqw; margin: -1.2cqw; border-radius: 50%; background: #c1e930; opacity: 0; }
+.flowCurrent.flowSent .flowBurst { animation: iconPop 560ms cubic-bezier(.34, 1.56, .64, 1); }
+.flowCurrent.flowSent .flowBurst svg { animation: drawPath 500ms ease 180ms forwards; }
+.flowCurrent.flowSent .flowBurst i { animation: confetti 800ms ease-out 120ms forwards; }
+.flowSentTitle { margin-top: 5cqw; font-size: 7.5cqw; font-weight: 700; }
+.flow p.flowSentDetail { margin-top: 1.6cqw; font-size: 3.8cqw; }
+.flow p.flowSentNote { margin-top: 1cqw; margin-bottom: auto; color: #8a8a8a; font-size: 3.1cqw; }
+
+/* While the flow is open, the tags step aside so they don't cover it. */
+.phone[data-flow] .ribbon { opacity: 0; scale: .9; pointer-events: none; }
+
+/* "Send Token" / "Swap Token": whole floating cutouts over the phone's edges (1cqw = 1% of the phone's width). */
+.ribbon { position: absolute; z-index: 2; display: flex; align-items: center; gap: 2.6cqw; height: 15cqw; padding-inline: 5.2cqw; border-radius: 100px; background: var(--green, #7ab800); color: #111; font-size: 5.6cqw; white-space: nowrap; box-shadow: 0 2.6cqw 5cqw -1.8cqw #0000005c; cursor: default; transition: rotate 380ms cubic-bezier(.34, 1.56, .64, 1), scale 380ms cubic-bezier(.34, 1.56, .64, 1), opacity 240ms ease; animation: ribbonFloat 4.2s ease-in-out infinite alternate; }
+.ribbon img, .ribbon svg { display: block; width: 7.6cqw; height: auto; }
+.ribbonRight { top: -3.5%; right: -6%; rotate: -8deg; }
+.ribbonLeft { top: 27.5%; left: -6%; rotate: -6deg; height: 13cqw; padding-inline: 4.5cqw; font-size: 4.8cqw; animation-duration: 5s; animation-delay: -1.7s; }
+.ribbonLeft svg { width: 6.4cqw; }
+@media (hover: hover) {
+  .ribbonRight:hover { rotate: -3deg; scale: 1.06; }
+  .ribbonLeft:hover { rotate: -2deg; scale: 1.06; }
+}
+
 /* ---------------------------------------------------------------- Smart Account card (tilt, glare, depth) */
 .tiltStage { position: absolute; inset: 0; perspective: 1100px; touch-action: pan-y; --px: 0; --py: 0; --gx: 50%; --gy: 40%; }
 .tiltCard { transform-style: preserve-3d; transform: rotateX(calc(var(--py) * -9deg)) rotateY(calc(var(--px) * 12deg)); transition: transform 760ms cubic-bezier(.22, 1.35, .36, 1); }
@@ -229,3 +318,7 @@
 @keyframes fingerprintScan { 0% { transform: scale(1); filter: drop-shadow(0 0 0 #76b101); } 50% { transform: scale(1.25); filter: drop-shadow(0 0 2cqw #76b101); } 100% { transform: scale(1); filter: drop-shadow(0 0 1.4cqw #76b101aa); } }
 @keyframes approvedPop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ribbonFloat { from { translate: 0 -.8cqw; } to { translate: 0 .8cqw; } }
+@keyframes caretBlink { 50% { opacity: 0; } }
+@keyframes flowTap { from { box-shadow: 0 0 0 0 #c1e930b3; } to { box-shadow: 0 0 0 4cqw #c1e93000; } }
+@keyframes confetti { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-19cqw) scale(.4); } }

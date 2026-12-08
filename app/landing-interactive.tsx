@@ -162,19 +162,87 @@ const SCREEN: Rect = { x: 20, y: 0, w: 406, h: 530 };
 export function WalletPhone({ className }: { className?: string }) {
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [bannerGone, setBannerGone] = useState(false);
-  const [hint, setHint] = useState(-1);
   const copied = usePulse(1500);
   const ring = usePulse(1000);
   const actionPulses = [usePulse(520), usePulse(520), usePulse(520), usePulse(520)];
   const bannerTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(bannerTimer.current), []);
 
-  // On touch screens, play the buttons once as a hint the first time the phone is on screen.
-  const ref = useTouchIntro<HTMLDivElement>(() => {
-    ACTIONS.forEach((_, index) => setTimeout(() => setHint(index), 300 + index * 260));
-    setTimeout(() => setHint(-1), 300 + ACTIONS.length * 260);
-    setTimeout(() => ring.fire(), 300 + ACTIONS.length * 260 + 120);
-  });
+  // The live send flow: it plays by itself while the phone is on screen, and anyone can take over by tapping.
+  const [flow, setFlow] = useState<FlowStep | null>(null);
+  const [amount, setAmount] = useState("");
+  const [autoTap, setAutoTap] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const autoTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const takenOver = useRef(false);
+  const stopAuto = () => {
+    autoTimers.current.forEach(clearTimeout);
+    autoTimers.current = [];
+    setAutoTap(null);
+  };
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const later = (ms: number, fn: () => void) => autoTimers.current.push(setTimeout(fn, ms));
+    const tap = (id: string, then: () => void) => {
+      setAutoTap(id);
+      later(260, () => {
+        setAutoTap(null);
+        then();
+      });
+    };
+    const play = () => {
+      if (takenOver.current) return;
+      let t = 0;
+      const at = (ms: number, fn: () => void) => later((t += ms), fn);
+      at(0, () => tap("send", () => {
+        actionPulses[1].fire();
+        setAmount("");
+        setFlow("amount");
+      }));
+      for (const digit of ["1", "2", "5"]) at(digit === "1" ? 900 : 240, () => setAmount((value) => value + digit));
+      at(800, () => tap("continue", () => setFlow("review")));
+      at(1700, () => tap("approve", () => setFlow("passkey")));
+      at(1600, () => setFlow("sent"));
+      at(2400, () => tap("done", () => setFlow(null)));
+      at(5200, play); // and again, while it's on screen
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      autoTimers.current.forEach(clearTimeout);
+      autoTimers.current = [];
+      if (entry.intersectionRatio >= 0.55) {
+        autoTimers.current.push(setTimeout(play, 900));
+      } else {
+        takenOver.current = false; // a later visit plays again
+        setFlow(null);
+        setAutoTap(null);
+      }
+    }, { threshold: [0, 0.55] });
+    observer.observe(node);
+    // Any real tap or click on the phone takes over from the autoplay.
+    const takeOver = (event: PointerEvent) => {
+      if (!event.isTrusted) return;
+      takenOver.current = true;
+      autoTimers.current.forEach(clearTimeout);
+      autoTimers.current = [];
+      setAutoTap(null);
+    };
+    node.addEventListener("pointerdown", takeOver);
+    return () => {
+      observer.disconnect();
+      node.removeEventListener("pointerdown", takeOver);
+      autoTimers.current.forEach(clearTimeout);
+    };
+    // actionPulses are stable per render order; the effect only wires the observer once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const openSend = () => {
+    stopAuto();
+    setAmount("");
+    setFlow("amount");
+  };
 
   const dismissBanner = () => {
     if (bannerGone) return;
@@ -184,7 +252,7 @@ export function WalletPhone({ className }: { className?: string }) {
   };
 
   return (
-    <div className={cx(className, s.phone)} ref={ref}>
+    <div className={cx(className, s.phone)} data-flow={flow ?? undefined} ref={ref}>
       <Artwork alt="Latch wallet showing your balance and options to fund, send, receive, and swap tokens" name={PHONE} unoptimized />
 
       <span aria-hidden="true" className={s.layer}>
@@ -230,9 +298,10 @@ export function WalletPhone({ className }: { className?: string }) {
           return (
             <Zone
               className={cx(s.zone, s.action)}
-              data-on={pressed.active || hint === index || undefined}
+              data-on={pressed.active || (index === 1 && autoTap === "send") || undefined}
               key={action.label}
               name={PHONE}
+              onClick={index === 1 ? openSend : undefined}
               onPointerDown={pressed.fire}
               rect={zone}
             >
@@ -250,7 +319,153 @@ export function WalletPhone({ className }: { className?: string }) {
         <Zone className={cx(s.zone, s.bannerZone)} name={PHONE} rect={{ ...BANNER, w: BANNER.w - 40 }} />
         <Zone className={cx(s.zone, s.round, s.bannerClose)} name={PHONE} onClick={dismissBanner} rect={BANNER_CLOSE} />
       </span>
+
+      <SendFlow
+        amount={amount}
+        autoTap={autoTap}
+        onAmount={setAmount}
+        onBack={() => setFlow((step) => (step === "review" ? "amount" : null))}
+        onDone={() => setFlow(null)}
+        onNext={(step) => {
+          setFlow(step);
+          if (step === "passkey") setTimeout(() => setFlow((current) => (current === "passkey" ? "sent" : current)), 1500);
+        }}
+        step={flow}
+      />
+
+      {/* Tags that float in front of the phone, whole (they used to be clipped by the card's edges). */}
+      <span aria-hidden="true" className={cx(s.ribbon, s.ribbonRight)}>
+        <Artwork name="send.svg" />
+        Send Token
+      </span>
+      <span aria-hidden="true" className={cx(s.ribbon, s.ribbonLeft)}>
+        <SwapGlyph />
+        Swap Token
+      </span>
     </div>
+  );
+}
+
+type FlowStep = "amount" | "review" | "passkey" | "sent";
+// The phone's screen below the status bar, in phone.png pixels.
+const FLOW_SCREEN: Rect = { x: 22, y: 62, w: 402, h: 468 };
+const QUICK_AMOUNTS = ["25", "50", "125", "250"] as const;
+const formatAmount = (value: string) => (value ? Number(value).toLocaleString("en-US", { minimumFractionDigits: 2 }) : "0.00");
+
+/**
+ * A send, on the phone's own screen: recipient and amount, review, passkey, sent. Illustrative only: nothing leaves the
+ * page. `autoTap` marks the control the autoplay is "pressing", so the motion reads like a finger.
+ */
+function SendFlow({ step, amount, autoTap, onAmount, onNext, onBack, onDone }: {
+  step: FlowStep | null;
+  amount: string;
+  autoTap: string | null;
+  onAmount: (value: string) => void;
+  onNext: (step: FlowStep) => void;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const order: FlowStep[] = ["amount", "review", "passkey", "sent"];
+  const at = step ? order.indexOf(step) : -1;
+  const screen = (name: "amount" | "review" | "sent") => {
+    const index = name === "sent" ? 3 : order.indexOf(name);
+    const current = name === "review" ? step === "review" || step === "passkey" : step === name;
+    return current ? s.flowCurrent : index < at ? s.flowPast : s.flowNext;
+  };
+  const pressed = (id: string) => (autoTap === id ? s.flowPressed : undefined);
+
+  return (
+    <div aria-hidden="true" className={s.flow} data-open={step ? true : undefined} style={placement(PHONE, FLOW_SCREEN)}>
+      {/* 1. Who and how much */}
+      <section className={cx(s.flowScreen, screen("amount"))}>
+        <header className={s.flowHeader}>
+          <button className={s.flowBack} onClick={onBack} tabIndex={-1} type="button"><BackGlyph /></button>
+          <span>Send</span>
+        </header>
+        <div className={s.flowCard}>
+          <span className={s.flowAvatar}>EJ</span>
+          <span className={s.flowWho}>
+            <strong>Ella James</strong>
+            <small>GAKX…7LQP</small>
+          </span>
+          <span className={s.flowVerified}><CheckGlyph /></span>
+        </div>
+        <div className={s.flowToken}>
+          <span className={s.flowTokenIcon}>$</span>
+          <strong>USDC</strong>
+          <small>Balance 1,240.00</small>
+        </div>
+        <div className={s.flowAmount}>
+          <span className={cx(s.flowDigits, !amount && s.flowEmpty)}>${amount || "0"}</span>
+          <i className={s.flowCaret} />
+        </div>
+        <p className={s.flowCaption}>{formatAmount(amount)} USDC · no fee</p>
+        <div className={s.flowChips}>
+          {QUICK_AMOUNTS.map((value) => (
+            <button className={cx(s.flowChip, amount === value && s.flowChipOn)} key={value} onClick={() => onAmount(value)} tabIndex={-1} type="button">
+              ${value}
+            </button>
+          ))}
+        </div>
+        <button className={cx(s.flowPrimary, pressed("continue"))} disabled={!Number(amount)} onClick={() => onNext("review")} tabIndex={-1} type="button">
+          Continue
+        </button>
+      </section>
+
+      {/* 2. Review, then the passkey sheet */}
+      <section className={cx(s.flowScreen, screen("review"))}>
+        <header className={s.flowHeader}>
+          <button className={s.flowBack} onClick={onBack} tabIndex={-1} type="button"><BackGlyph /></button>
+          <span>Review</span>
+        </header>
+        <p className={s.flowReviewLabel}>You’re sending</p>
+        <p className={s.flowReviewAmount}>{formatAmount(amount)} <small>USDC</small></p>
+        <dl className={s.flowRows}>
+          <div><dt>To</dt><dd>Ella James <small>GAKX…7LQP</small></dd></div>
+          <div><dt>Network fee</dt><dd className={s.flowGreen}><CheckGlyph /> Sponsored</dd></div>
+          <div><dt>Arrives</dt><dd>Instantly</dd></div>
+        </dl>
+        <button className={cx(s.flowPrimary, pressed("approve"))} onClick={() => onNext("passkey")} tabIndex={-1} type="button">
+          <FaceIdGlyph /> Approve with passkey
+        </button>
+        <div className={s.flowSheet} data-open={step === "passkey" || undefined}>
+          <span className={s.flowScan}>
+            <svg viewBox="0 0 48 48"><circle cx="24" cy="24" pathLength="1" r="22" /></svg>
+            <FaceIdGlyph />
+          </span>
+          <strong>Confirm with Face ID</strong>
+          <small>Your passkey approves this send</small>
+        </div>
+      </section>
+
+      {/* 3. Sent */}
+      <section className={cx(s.flowScreen, s.flowSent, screen("sent"))}>
+        <span className={s.flowBurst}>
+          <svg fill="none" viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9" pathLength="1" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.6" /></svg>
+          {Array.from({ length: 8 }, (_, index) => <i key={index} style={vars({ "--a": `${index * 45}deg` })} />)}
+        </span>
+        <strong className={s.flowSentTitle}>Sent!</strong>
+        <p className={s.flowSentDetail}>{formatAmount(amount)} USDC to Ella James</p>
+        <p className={s.flowSentNote}>Approved with your passkey · fee sponsored</p>
+        <button className={cx(s.flowPrimary, pressed("done"))} onClick={onDone} tabIndex={-1} type="button">Done</button>
+      </section>
+    </div>
+  );
+}
+
+function BackGlyph() {
+  return (
+    <svg fill="none" viewBox="0 0 24 24">
+      <path d="M15 5 8 12l7 7" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" />
+    </svg>
+  );
+}
+
+function SwapGlyph() {
+  return (
+    <svg fill="none" viewBox="0 0 24 24">
+      <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" />
+    </svg>
   );
 }
 

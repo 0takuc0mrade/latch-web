@@ -259,9 +259,7 @@ export function LandingPage() {
         <section aria-label="Meet your Latch wallet" className={`${styles.sectionWidth} ${styles.walletShowcase}`}>
           <article className={styles.walletCard}>
             <div className={styles.walletCardCopy}><p>Your wallet</p><h2>Send, add, swap and receive funds</h2></div>
-            <span aria-hidden="true" className={styles.sendRibbon}><Artwork name="send.svg" />Send Token</span>
             <WalletPhone className={styles.walletPhone} />
-            <span aria-hidden="true" className={styles.sendRibbonLeft}>Send Token</span>
           </article>
           <article className={styles.smartWalletCard}>
             <div className={styles.smartCardCopy}><p>Smart wallet</p><h2>Manage signers &amp; access with programmable control built into your wallet.</h2></div>

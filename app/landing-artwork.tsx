@@ -44,30 +44,36 @@ const WALLET_TOKENS = [
 
 export function TokensPhone() {
   return (
-    <div
-      aria-label="Latch wallet showing Tether, Stellar, and USDC, with balances measured in XLM"
-      className={styles.tokensPhone}
-      role="img"
-    >
-      <Artwork name="step-phone-tokens.png" />
-      <ul aria-hidden="true" className={styles.tokenRows}>
-        {WALLET_TOKENS.map((token) => (
-          <li className={styles.tokenRow} key={token.name}>
-            <span className={`${styles.tokenIcon} ${token.name === "Stellar" ? styles.tokenIconStellar : ""}`}>
-              <Image alt="" height={40} sizes="40px" src={`/waitlist-assets/${token.icon}`} width={40} />
-            </span>
-            <span className={styles.tokenDetails}>
-              <span>{token.name}</span>
-              <span className={styles.tokenPrice}>$75.67 <span>+0.5%</span></span>
-            </span>
-            <span className={`${styles.tokenDetails} ${styles.tokenBalance}`}>
-              <span>{token.balance}</span>
-              <span className={styles.tokenQuantity}>0.0043278 XLM</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      <div
+        aria-label="Latch wallet showing Tether, Stellar, and USDC, with balances measured in XLM"
+        className={styles.tokensPhone}
+        role="img"
+      >
+        <Artwork name="step-phone-tokens.png" />
+        <span aria-hidden="true" className={styles.tokenScreen} />
+      </div>
+      {/* The token frames, as floating cutouts on their own layer (in front of the mascots). */}
+      <div aria-hidden="true" className={`${styles.tokensPhone} ${styles.tokenCutouts}`}>
+        <ul className={styles.tokenRows}>
+          {WALLET_TOKENS.map((token) => (
+            <li className={styles.tokenRow} key={token.name}>
+              <span className={`${styles.tokenIcon} ${token.name === "Stellar" ? styles.tokenIconStellar : ""}`}>
+                <Image alt="" height={40} sizes="40px" src={`/waitlist-assets/${token.icon}`} width={40} />
+              </span>
+              <span className={styles.tokenDetails}>
+                <span>{token.name}</span>
+                <span className={styles.tokenPrice}>$75.67 <span>+0.5%</span></span>
+              </span>
+              <span className={`${styles.tokenDetails} ${styles.tokenBalance}`}>
+                <span>{token.balance}</span>
+                <span className={styles.tokenQuantity}>0.0043278 XLM</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }
 
